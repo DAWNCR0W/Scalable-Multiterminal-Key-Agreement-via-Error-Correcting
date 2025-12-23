@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Scalable Multiterminal Key Agreement — Visual Explainer</title>
+  <link rel="stylesheet" href="assets/style.css" />
+
+  <!-- KaTeX (수식 렌더) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- D3 (차트) -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+</head>
+<body>
+  <header class="container hero">
+    <div class="hero-text">
+      <h1>Scalable Multiterminal Key Agreement<br/>via Error-Correcting Codes</h1>
+      <p class="lead">
+        Reed–Solomon / MDS 코드의 threshold 성질로 멀티터미널 SKA를 단순하고 확장 가능하게 구성.
+        (Algorithm 1, Theorem 1, Theorem 2 중심)
+      </p>
+      <div class="pill-row">
+        <a class="pill" href="#protocol">프로토콜</a>
+        <a class="pill" href="#security">보안</a>
+        <a class="pill" href="#capacity">키 용량</a>
+        <a class="pill" href="#mmi">MMI</a>
+      </div>
+      <p class="meta">
+        Source paper: arXiv:2512.18025 (Dec 2025)
+      </p>
+    </div>
+
+    <div class="hero-card">
+      <h2 class="card-title">멀티터미널 공개 토론 + 도청자 모델</h2>
+      <svg id="netSvg" viewBox="0 0 520 320" aria-label="network diagram"></svg>
+      <p class="caption">
+        여러 터미널이 public discussion으로 통신하고, eavesdropper가 이를 관찰하는 설정. :contentReference[oaicite:9]{index=9}
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="protocol" class="section">
+      <h2>프로토콜 (Algorithm 1) — Step-by-step</h2>
+      <p class="hint">
+        Dealer가 키와 RS/MDS 코드를 이용해 shares를 분배하고, public transcript에는 정확히 k−1개의 codeword가 노출되도록 구성. :contentReference[oaicite:10]{index=10}
+      </p>
+
+      <div class="stepper">
+        <div class="steps" id="steps"></div>
+        <div class="stepper-controls">
+          <button id="prevBtn">이전</button>
+          <div class="step-indicator" id="stepIndicator"></div>
+          <button id="nextBtn">다음</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <h2>보안 직관 (Theorem 1)</h2>
+      <div class="grid2">
+        <div class="card">
+          <h3>누가 무엇을 보나?</h3>
+          <div class="toggle-row">
+            <label><input type="checkbox" id="togglePublic" checked> Public transcript (k−1 shares)</label>
+            <label><input type="checkbox" id="toggleMasked" checked> 각 단말의 masked share eᵢ=zᵢ+rᵢ</label>
+            <label><input type="checkbox" id="toggleMask" > 마스크 rᵢ (비공개)</label>
+          </div>
+          <p class="small">
+            Theorem 1 조건: masked share eᵢ=zᵢ+rᵢ, public discussion이 정확히 k−1개의 distinct RS share를 공개하면,
+            공개된 것과 secret s가 통계적으로 독립. :contentReference[oaicite:11]{index=11}
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>결론</h3>
+          <div id="securityResult" class="big-result"></div>
+          <p class="small muted">
+            (현실 구현 시 q가 너무 작으면 brute force 위험을 논문이 경고합니다.) :contentReference[oaicite:12]{index=12}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="capacity" class="section">
+      <h2>키 용량 대시보드 (Theorem 2 / Proposition 1)</h2>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>파라미터</h3>
+          <div class="controls">
+            <div class="control">
+              <label>n (terminals): <span id="nVal"></span></label>
+              <input id="n" type="range" min="3" max="30" value="10" />
+            </div>
+            <div class="control">
+              <label>k (threshold): <span id="kVal"></span></label>
+              <input id="k" type="range" min="2" max="29" value="6" />
+            </div>
+            <div class="control">
+              <label>q (field size): <span id="qVal"></span></label>
+              <input id="q" type="range" min="2" max="256" value="256" />
+            </div>
+
+            <hr class="sep"/>
+
+            <div class="control">
+              <label>|A| (active users): <span id="aVal"></span></label>
+              <input id="A" type="range" min="2" max="30" value="10" />
+            </div>
+            <div class="control">
+              <label>h (helpers): <span id="hVal"></span></label>
+              <input id="h" type="range" min="0" max="28" value="0" />
+            </div>
+          </div>
+          <p class="small muted">
+            Theorem 2 (helpers 없음 & 전원 active): C<sub>S</sub> = (n−k)/(n−1)·log q :contentReference[oaicite:13]{index=13}<br/>
+            Proposition 1 (helpers 있을 때 상한): 조건에 따라 log q 또는 (n−k)/( |A|−1 )·log q :contentReference[oaicite:14]{index=14}
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>계산 결과</h3>
+          <div class="kpi">
+            <div>
+              <div class="kpi-label">No-helper capacity</div>
+              <div class="kpi-value" id="capNoHelper"></div>
+            </div>
+            <div>
+              <div class="kpi-label">Helper upper bound</div>
+              <div class="kpi-value" id="capHelperUB"></div>
+            </div>
+          </div>
+          <div class="note" id="paramNote"></div>
+          <svg id="capChart" viewBox="0 0 640 240" aria-label="capacity chart"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="mmi" class="section">
+      <h2>MMI 관점 (Proposition 2)</h2>
+      <div class="card">
+        <p>
+          논문은 (n,k)-MDS 코드가 McGill의 multivariate mutual information의 <b>크기(magnitude)</b>를 최대화한다고 정리합니다. :contentReference[oaicite:15]{index=15}
+        </p>
+        <div class="formula" data-tex="I_n(Z_1;\ldots;Z_n) = (-1)^{k-1}\binom{n-2}{k-1}\log q"></div>
+        <p class="small muted">
+          k의 홀짝에 따라 부호가 바뀔 수 있다는 점도 언급됩니다. :contentReference[oaicite:16]{index=16}
+        </p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p class="small muted">
+        이 페이지는 논문 설명/시각화를 위한 2차 저작물입니다. 수식/정의/결과는 원 논문을 참고하세요. :contentReference[oaicite:17]{index=17}
+      </p>
+    </footer>
+  </main>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
